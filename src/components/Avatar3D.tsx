@@ -19,8 +19,6 @@ import {
 import { CLASSIC_FACE_URL, CLASSIC_HEAD_URL } from "@/lib/classicAssets";
 const faceAsset = { url: CLASSIC_FACE_URL };
 const headAsset = { url: CLASSIC_HEAD_URL };
-const faceAsset = { url: faceUrl };
-const headAsset = { url: headUrl };
 
 export type WornClothing = { itemId: string; kind: ClothingKind; template: string };
 

@@ -24,9 +24,18 @@ const ROTATE_Y_180 = true;
 // OFFSET_Y: positive moves it up, negative moves it down.
 // OFFSET_X: positive/negative moves it sideways.
 // Re-upload the hair after changing these.
-const OFFSET_X = 0;
-const OFFSET_Y = 0;
-const OFFSET_Z = 0.4;
+const OFFSET_X: number = 0;
+const OFFSET_Y: number = 0;
+const OFFSET_Z: number = 0.4;
+
+type DracoLoaderWithDecode = DRACOLoader & {
+  decodeDracoFile(
+    buffer: ArrayBuffer,
+    callback: (geometry: THREE.BufferGeometry) => void,
+    attributeIDs?: Record<string, number>,
+    attributeTypes?: Record<string, string>,
+  ): void;
+};
 
 let loader: DRACOLoader | null = null;
 function getLoader() {
@@ -45,7 +54,7 @@ function decodeDraco(buffer: ArrayBuffer): Promise<THREE.BufferGeometry> {
       20000,
     );
     try {
-      getLoader().decodeDracoFile(
+      (getLoader() as DracoLoaderWithDecode).decodeDracoFile(
         buffer,
         (geo: THREE.BufferGeometry) => {
           clearTimeout(timer);
@@ -77,7 +86,7 @@ async function parseV7(bytes: Uint8Array, applyHairFix: boolean): Promise<MeshDa
   const uvAttr = geo.getAttribute("uv");
   if (!uvAttr) console.warn("Mesh v7: no UV attribute found, texture will not map.");
   const uvs = uvAttr ? Float32Array.from(uvAttr.array as ArrayLike<number>) : new Float32Array(nVerts * 2);
-  if (FLIP_V) for (let i = 1; i < uvs.length; i += 2) uvs[i] = 1 - uvs[i];
+  if (FLIP_V) for (let i = 1; i < uvs.length; i += 2) uvs[i] = 1 - uvs[i]!;
 
   if (!geo.index) throw new Error("Mesh v7: Draco stream has no triangle indices.");
   let indices = Uint32Array.from(geo.index.array as ArrayLike<number>);
@@ -94,26 +103,26 @@ async function parseV7(bytes: Uint8Array, applyHairFix: boolean): Promise<MeshDa
   if (applyHairFix && ROTATE_Y_180) {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let i = 0; i < positions.length; i += 3) {
-      minX = Math.min(minX, positions[i]);
-      maxX = Math.max(maxX, positions[i]);
-      minZ = Math.min(minZ, positions[i + 2]);
-      maxZ = Math.max(maxZ, positions[i + 2]);
+      minX = Math.min(minX, positions[i]!);
+      maxX = Math.max(maxX, positions[i]!);
+      minZ = Math.min(minZ, positions[i + 2]!);
+      maxZ = Math.max(maxZ, positions[i + 2]!);
     }
     const cx = (minX + maxX) / 2;
     const cz = (minZ + maxZ) / 2;
     for (let i = 0; i < positions.length; i += 3) {
-      positions[i] = 2 * cx - positions[i]; // x, mirrored around the mesh's center
-      positions[i + 2] = 2 * cz - positions[i + 2]; // z, mirrored around the mesh's center
-      normals[i] = -normals[i];
-      normals[i + 2] = -normals[i + 2];
+      positions[i] = 2 * cx - positions[i]!; // x, mirrored around the mesh's center
+      positions[i + 2] = 2 * cz - positions[i + 2]!; // z, mirrored around the mesh's center
+      normals[i] = -normals[i]!;
+      normals[i + 2] = -normals[i + 2]!;
     }
   }
 
   if (applyHairFix && (OFFSET_X !== 0 || OFFSET_Y !== 0 || OFFSET_Z !== 0)) {
     for (let i = 0; i < positions.length; i += 3) {
-      positions[i] += OFFSET_X;
-      positions[i + 1] += OFFSET_Y;
-      positions[i + 2] += OFFSET_Z;
+      positions[i] = positions[i]! + OFFSET_X;
+      positions[i + 1] = positions[i + 1]! + OFFSET_Y;
+      positions[i + 2] = positions[i + 2]! + OFFSET_Z;
     }
   }
 
@@ -132,7 +141,7 @@ async function parseV7(bytes: Uint8Array, applyHairFix: boolean): Promise<MeshDa
 export async function normalizeMeshBytes(bytes: Uint8Array, kind?: string): Promise<Uint8Array> {
   const version = getMeshVersion(bytes);
   if (!version) throw new Error("Not a Roblox .mesh file.");
-  if (parseInt(version[0], 10) < 6) return bytes;
+  if (parseInt(version[0]!, 10) < 6) return bytes;
   if (!version.startsWith("7")) throw new Error(`Mesh version ${version} is not supported.`);
   const applyHairFix = kind === undefined || kind === "hair";
   return meshDataToV2Bytes(await parseV7(bytes, applyHairFix));

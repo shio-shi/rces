@@ -38,7 +38,7 @@ export function AvatarViewer({
 }: {
   colors?: Partial<AvatarColors> | null;
   equipped?: string[] | null;
-  ownedIds?: string[];
+  ownedIds?: string[] | undefined;
 }) {
   // The 3D scene only exists in the browser, so wait until the page has mounted
   const [mounted, setMounted] = useState(false);
