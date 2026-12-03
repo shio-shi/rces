@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -20,6 +20,7 @@ export type Database = {
           item_id: string
           template_data_url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           item_id: string
@@ -47,6 +48,7 @@ export type Database = {
           following_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -70,6 +72,7 @@ export type Database = {
           status: Database["public"]["Enums"]["friend_request_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -95,6 +98,7 @@ export type Database = {
           user_a: string
           user_b: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -113,21 +117,22 @@ export type Database = {
         Row: {
           item_id: string
           mesh_b64: string | null
-          meta: Json
+          meta: NonNullable<Json>
           texture_data_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           mesh_b64?: string | null
-          meta?: Json
+          meta?: NonNullable<Json>
           texture_data_url?: string | null
           updated_at?: string
         }
         Update: {
           item_id?: string
           mesh_b64?: string | null
-          meta?: Json
+          meta?: NonNullable<Json>
           texture_data_url?: string | null
           updated_at?: string
         }
@@ -157,7 +162,9 @@ export type Database = {
           sale_ends_at: string | null
           stock: number | null
           value: number
+          item_is_limited: boolean | null
         }
+        ComputedFields: "item_is_limited"
         Insert: {
           class?: Database["public"]["Enums"]["item_class"]
           copies_sold?: number
@@ -194,7 +201,7 @@ export type Database = {
       }
       profiles: {
         Row: {
-          avatar_colors: Json
+          avatar_colors: NonNullable<Json>
           ban_reason: string | null
           ban_until: string | null
           created_at: string
@@ -207,8 +214,9 @@ export type Database = {
           rawbux: number
           username: string
         }
+        ComputedFields: never
         Insert: {
-          avatar_colors?: Json
+          avatar_colors?: NonNullable<Json>
           ban_reason?: string | null
           ban_until?: string | null
           created_at?: string
@@ -222,7 +230,7 @@ export type Database = {
           username: string
         }
         Update: {
-          avatar_colors?: Json
+          avatar_colors?: NonNullable<Json>
           ban_reason?: string | null
           ban_until?: string | null
           created_at?: string
@@ -244,6 +252,7 @@ export type Database = {
           promocode_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -279,6 +288,7 @@ export type Database = {
           updated_at: string
           uses: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -322,6 +332,7 @@ export type Database = {
           trade_id: string
           user_item_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -371,6 +382,7 @@ export type Database = {
           status: Database["public"]["Enums"]["trade_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -398,6 +410,7 @@ export type Database = {
           serial: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acquired_at?: string
           id?: string
@@ -430,6 +443,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -451,7 +465,7 @@ export type Database = {
       cancel_friend_request: { Args: { _request_id: string }; Returns: string }
       cancel_trade: { Args: { _trade_id: string }; Returns: string }
       change_username: { Args: { _new: string }; Returns: string }
-      claim_daily: { Args: never; Returns: number }
+      claim_daily: { Args: Record<PropertyKey, never>; Returns: number }
       create_trade: {
         Args: { _offer: string[]; _receiver: string; _request: string[] }
         Returns: string
@@ -465,7 +479,12 @@ export type Database = {
       }
       inventory_is_private: { Args: { _user_id: string }; Returns: boolean }
       item_is_limited: {
-        Args: { _item: Database["public"]["Tables"]["items"]["Row"] }
+        Args: {
+          _item: Omit<
+            Database["public"]["Tables"]["items"]["Row"],
+            Database["public"]["Tables"]["items"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       publish_clothing: {
