@@ -34,27 +34,19 @@ const NAV = [
   { to: "/create", label: "Create", icon: Shirt },
 ] as const;
 
-function BanScreen({
-  reason,
-  until,
-}: {
-  reason: string | null;
-  until: string | null;
-}) {
+function BanScreen({ reason, until }: { reason: string | null; until: string | null }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="rb-card w-full max-w-lg p-8 text-center">
+      <div className="rb-card w-full max-w-lg p-8 text-center shadow-2xl">
         <h1 className="text-2xl font-bold text-destructive">Your account has been banned</h1>
         <p className="mt-4 text-sm text-muted-foreground">Reason</p>
-        <p className="text-base font-medium">{reason || "No reason provided."}</p>
+        <p className="mt-1 text-base font-medium">{reason || "No reason provided."}</p>
         <p className="mt-4 text-sm text-muted-foreground">Duration</p>
-        <p className="text-base font-medium">
-          {until
-            ? `Your ban ends on ${new Date(until).toLocaleString()}`
-            : "This ban is permanent."}
+        <p className="mt-1 text-base font-medium">
+          {until ? `Your ban ends on ${new Date(until).toLocaleString()}` : "This ban is permanent."}
         </p>
         <button
-          className="mt-6 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-accent"
+          className="mt-6 h-10 rounded-lg border border-input px-4 text-sm font-medium hover:border-foreground hover:bg-accent"
           onClick={async () => {
             await supabase.auth.signOut();
             window.location.href = "/auth";
@@ -100,17 +92,21 @@ function SearchBar() {
   }, []);
 
   return (
-    <div ref={box} className="relative w-full max-w-xs">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+    <div ref={box} className="relative w-full max-w-md">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <input
         value={q}
         onFocus={() => setOpen(true)}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search users"
-        className="h-8 w-full rounded-md border border-input bg-card pl-8 pr-3 text-sm outline-none focus:border-primary"
+        aria-label="Search users"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        className="h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-foreground"
       />
       {open && results.length > 0 && (
-        <div className="absolute left-0 right-0 top-9 z-50 overflow-hidden rounded-md border border-border bg-popover shadow-lg">
+        <div className="absolute left-0 right-0 top-12 z-50 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-2xl">
           {results.map((r) => (
             <Link
               key={r.id}
@@ -120,7 +116,7 @@ function SearchBar() {
                 setOpen(false);
                 setQ("");
               }}
-              className="block px-3 py-2 text-sm hover:bg-accent"
+              className="block rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
             >
               {r.username}
             </Link>
@@ -128,6 +124,32 @@ function SearchBar() {
         </div>
       )}
     </div>
+  );
+}
+
+function NavItems({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <>
+      {NAV.map(({ to, label, icon: Icon }) => {
+        const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+        return (
+          <Link
+            key={to}
+            to={to}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+              active
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+            }`}
+          >
+            <Icon className={`h-4 w-4 ${active ? "text-foreground" : "text-muted-foreground"}`} />
+            {label}
+          </Link>
+        );
+      })}
+    </>
   );
 }
 
@@ -147,7 +169,7 @@ function MobileNav({ pathname }: { pathname: string }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-nav-foreground hover:bg-accent md:hidden"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-nav-foreground hover:bg-accent md:hidden"
         aria-label="Open menu"
       >
         <Menu className="h-5 w-5" />
@@ -155,40 +177,23 @@ function MobileNav({ pathname }: { pathname: string }) {
       {open && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/50 animate-in fade-in"
+            className="fixed inset-0 z-40 animate-in fade-in bg-overlay"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          <div className="fixed inset-y-0 left-0 z-50 w-[260px] animate-in slide-in-from-left border-r border-border bg-card shadow-lg">
-            <div className="flex h-14 items-center justify-between border-b border-border px-4">
-              <span className="text-lg font-extrabold tracking-tight">Menu</span>
+          <div className="fixed inset-y-0 left-0 z-50 w-[280px] animate-in slide-in-from-left border-r border-border bg-card shadow-2xl">
+            <div className="flex h-16 items-center justify-between border-b border-border px-5">
+              <img src="/logo.png" alt="RECS" className="h-8 w-auto" />
               <button
                 onClick={() => setOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="flex flex-col py-2">
-              {NAV.map(({ to, label, icon: Icon }) => {
-                const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
-                return (
-                  <Link
-                    key={to}
-                    to={to}
-                    onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 border-l-4 px-4 py-3 text-sm font-semibold transition-colors ${
-                      active
-                        ? "border-primary bg-sidebar-accent text-foreground"
-                        : "border-transparent text-sidebar-foreground hover:bg-sidebar-accent"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {label}
-                  </Link>
-                );
-              })}
+            <nav className="flex flex-col gap-1 p-3" aria-label="Mobile navigation">
+              <NavItems pathname={pathname} onNavigate={() => setOpen(false)} />
             </nav>
           </div>
         </>
@@ -208,7 +213,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   if (loading || !session) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
@@ -219,30 +224,41 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-border bg-nav text-nav-foreground">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4 md:gap-6">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 border-b border-border bg-nav/95 text-nav-foreground backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1380px] items-center gap-3 px-4 md:gap-5 md:px-6">
           <MobileNav pathname={pathname} />
-          <Link to="/" className="flex shrink-0 items-center">
-  <img src="/logo.png" alt="RECS" className="h-8 w-auto" />
-</Link>
+          <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="RECS home">
+            <img src="/logo.png" alt="RECS" className="h-9 w-auto" />
+            <span className="hidden text-[10px] font-bold uppercase leading-tight tracking-[0.18em] text-muted-foreground xl:block">
+              Rawrion<br />Economy Simulator
+            </span>
+          </Link>
           <Link
             to="/catalog"
-            className="hidden text-sm font-semibold text-muted-foreground hover:text-foreground md:block"
+            className={`hidden rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground sm:block ${
+              pathname.startsWith("/catalog") ? "bg-accent text-foreground" : "text-muted-foreground"
+            }`}
           >
             Catalog
           </Link>
-          <div className="flex-1">
+          <div className="flex min-w-0 flex-1 justify-center">
             <SearchBar />
           </div>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1 text-sm font-semibold">
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/profile"
+              className="hidden max-w-32 truncate text-sm font-medium text-muted-foreground hover:text-foreground lg:block"
+            >
+              {profile?.username}
+            </Link>
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-secondary px-3 text-sm font-semibold">
               <RawbuxIcon className="h-4 w-4" />
               {(profile?.rawbux ?? 0).toLocaleString("en-US")}
             </span>
             <Link
               to="/settings"
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               aria-label="Settings"
             >
               <Settings className="h-5 w-5" />
@@ -251,29 +267,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1200px] gap-4 px-4 py-4">
-        <aside className="hidden w-44 shrink-0 md:block">
-          <nav className="rb-card sticky top-[4.5rem] overflow-hidden">
-            {NAV.map(({ to, label, icon: Icon }) => {
-              const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
-              return (
-                <Link
-                  key={to}
-                  to={to}
-                  className={`flex items-center gap-2.5 border-l-4 px-3 py-2.5 text-sm font-semibold transition-colors ${
-                    active
-                      ? "border-primary bg-sidebar-accent text-foreground"
-                      : "border-transparent text-sidebar-foreground hover:bg-sidebar-accent"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </Link>
-              );
-            })}
+      <div className="mx-auto flex max-w-[1380px] gap-6 px-4 py-6 md:px-6">
+        <aside className="hidden w-52 shrink-0 md:block">
+          <nav className="rb-card sticky top-24 flex flex-col gap-1 p-2" aria-label="Main navigation">
+            <NavItems pathname={pathname} />
           </nav>
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          {children}
+          <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 px-1 py-4 text-[11px] leading-relaxed text-muted-foreground">
+            <span>© 2026 RECS</span>
+            <span>Not affiliated with Roblox Corporation.</span>
+          </footer>
+        </main>
       </div>
     </div>
   );

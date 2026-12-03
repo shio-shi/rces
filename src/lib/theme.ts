@@ -4,8 +4,8 @@ export type Theme = "light" | "dark";
 const KEY = "rb-theme";
 
 export function getTheme(): Theme {
-  if (typeof window === "undefined") return "light";
-  return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
+  if (typeof window === "undefined") return "dark";
+  return localStorage.getItem(KEY) === "light" ? "light" : "dark";
 }
 
 export function applyTheme(theme: Theme) {

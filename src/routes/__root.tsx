@@ -95,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       {
-        children: `try{if(localStorage.getItem("rb-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+        children: `try{if(localStorage.getItem("rb-theme")!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}`, 
       },
     ],
   }),

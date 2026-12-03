@@ -72,8 +72,12 @@ function CatalogPage() {
 
   return (
     <AppLayout>
-      <div className="rb-card p-4">
-        <h1 className="rb-heading">Catalog</h1>
+      <div className="rb-card p-4 sm:p-5">
+        <div className="mb-5 border-b border-border pb-4">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-brand">Discover something new</p>
+          <h1 className="text-2xl font-bold tracking-tight">Catalog</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Accessories, body parts, clothing and limited collectibles.</p>
+        </div>
 
         <div className="relative mb-3 max-w-md">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

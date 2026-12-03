@@ -39,7 +39,7 @@ export function ItemCard({
       to="/item/$itemId"
       // Readable link from the item's name; falls back to the id if the name has no letters or numbers
       params={{ itemId: itemSlug(item.name) || item.id }}
-      className="rb-card group overflow-hidden transition-shadow hover:shadow-md"
+      className="rb-card group overflow-hidden transition-colors hover:border-foreground/45"
     >
       <ItemThumb item={item} className="aspect-square" />
       <div className="border-t border-border p-2">
