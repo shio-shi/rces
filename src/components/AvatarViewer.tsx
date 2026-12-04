@@ -35,7 +35,9 @@ export function AvatarViewer({
   colors,
   equipped,
   ownedIds,
+  headshot = false,
 }: {
+  headshot?: boolean;
   colors?: Partial<AvatarColors> | null;
   equipped?: string[] | null;
   ownedIds?: string[] | undefined;
@@ -105,7 +107,7 @@ export function AvatarViewer({
 
   return (
     <Suspense fallback={spinner}>
-      <Avatar3D colors={merged} accessories={meshAcc} clothing={worn} faceUrl={faceUrl} defaultView="2d" />
+      <Avatar3D colors={merged} accessories={meshAcc} clothing={worn} faceUrl={faceUrl} defaultView="2d" headshot={headshot} />
     </Suspense>
   );
 }

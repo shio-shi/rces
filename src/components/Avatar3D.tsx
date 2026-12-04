@@ -992,7 +992,7 @@ const SNAP_PITCH = 6; // degrees above eye level
 const SNAP_FOV = 30;
 const SNAP_SETTLE_MS = 300; // wait this long after the last scene update before capturing
 
-function Snapshotter({ onCapture }: { onCapture: (url: string) => void }) {
+function Snapshotter({ onCapture, headshot = false }: { onCapture: (url: string) => void; headshot?: boolean }) {
   const { gl, scene, size, invalidate } = useThree();
   const timer = useRef<number | undefined>(undefined);
   const cam = useMemo(() => new THREE.PerspectiveCamera(SNAP_FOV, 1, 0.1, 100), []);
@@ -1012,7 +1012,8 @@ function Snapshotter({ onCapture }: { onCapture: (url: string) => void }) {
     const box = new THREE.Box3();
     const avatar = scene.getObjectByName("avatar");
     if (avatar) box.setFromObject(avatar);
-    if (box.isEmpty()) box.set(new THREE.Vector3(-2.5, 0, -1), new THREE.Vector3(2.5, 5.2, 1));
+    if (headshot) box.set(new THREE.Vector3(-1.1, 3.75, -1.1), new THREE.Vector3(1.1, 5.55, 1.1));
+    else if (box.isEmpty()) box.set(new THREE.Vector3(-2.5, 0, -1), new THREE.Vector3(2.5, 5.2, 1));
     const center = box.getCenter(new THREE.Vector3());
     const dir = new THREE.Vector3(
       -Math.sin(yaw) * Math.cos(pitch),
@@ -1046,7 +1047,7 @@ function Snapshotter({ onCapture }: { onCapture: (url: string) => void }) {
 
     if (ground) ground.visible = wasVisible;
     onCapture(url);
-  }, [cam, gl, scene, size, onCapture]);
+  }, [cam, gl, scene, size, onCapture, headshot]);
 
   // Every rendered frame (asset loaded, prop changed...) restarts the countdown,
   // so we only capture once the scene has settled.
@@ -1075,7 +1076,9 @@ export function Avatar3D({
   faceUrl = null,
   defaultView = "2d",
   onSnapshot,
+  headshot = false,
 }: {
+  headshot?: boolean; // only show a still picture of the head
   colors: AvatarColors;
   accessories: LoadedAccessory[];
   clothing?: WornClothing[];
@@ -1129,7 +1132,7 @@ export function Avatar3D({
             maxDistance={16}
             maxPolarAngle={Math.PI * 0.6}
           />
-          {view === "2d" && <Snapshotter onCapture={handleCapture} />}
+          {view === "2d" && <Snapshotter onCapture={handleCapture} headshot={headshot} />}
         </Canvas>
       </div>
 
@@ -1143,18 +1146,18 @@ export function Avatar3D({
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
-            Rendering…
+            {headshot ? "" : "Rendering…"}
           </div>
         ))}
 
-      <div className="absolute left-2 top-2 flex overflow-hidden rounded-md border border-border">
+      {!headshot && (<div className="absolute left-2 top-2 flex overflow-hidden rounded-md border border-border">
         <button onClick={() => switchView("2d")} className={tabClass(view === "2d")}>
           2D
         </button>
         <button onClick={() => switchView("3d")} className={tabClass(view === "3d")}>
           3D
         </button>
-      </div>
+      </div>)}
 
       {view === "3d" && (
         <button

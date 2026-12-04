@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, PersonStanding } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/AppLayout";
 import { ItemCard } from "@/components/ItemCard";
-import { RawbuxIcon } from "@/components/RawbuxIcon";
+import { AvatarViewer } from "@/components/AvatarViewer";
 import { useAuth } from "@/lib/auth";
 import type { Item } from "@/lib/format";
 
@@ -42,45 +42,17 @@ function HomePage() {
 
   return (
     <AppLayout>
-      <section className="rb-card mb-6 overflow-hidden">
-        <div className="flex flex-col gap-6 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand">
-              Your collection awaits
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Welcome back{profile ? `, ${profile.username}` : ""}.
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Collect 100 free Rawribux every 24 hours, discover new items and grow your collection.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link
-                to="/catalog"
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Browse catalog
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/avatar"
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-input px-4 text-sm font-medium transition-colors hover:border-foreground hover:bg-accent"
-              >
-                <PersonStanding className="h-4 w-4" />
-                Edit avatar
-              </Link>
-            </div>
-          </div>
-          <div className="shrink-0 rounded-lg border border-border bg-background px-5 py-4 md:min-w-44">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Your balance
-            </p>
-            <p className="mt-2 inline-flex items-center gap-2 text-2xl font-bold">
-              <RawbuxIcon className="h-6 w-6" />
-              {(profile?.rawbux ?? 0).toLocaleString("en-US")}
-            </p>
-          </div>
+      <section className="mb-8 flex items-center gap-5 sm:gap-7">
+        <div className="h-28 w-28 shrink-0 overflow-hidden rounded-full border border-border bg-muted sm:h-36 sm:w-36">
+          {profile && (
+            <AvatarViewer
+              headshot
+              colors={(profile as unknown as { avatar_colors?: Record<string, string> | null }).avatar_colors ?? null}
+              equipped={(profile as unknown as { equipped_items?: string[] | null }).equipped_items ?? null}
+            />
+          )}
         </div>
+        <h1 className="min-w-0 truncate text-3xl font-bold tracking-tight sm:text-4xl">{profile?.username}</h1>
       </section>
 
       <section className="rb-card p-4 sm:p-5">

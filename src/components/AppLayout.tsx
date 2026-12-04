@@ -153,7 +153,7 @@ function NavItems({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
   );
 }
 
-function MobileNav({ pathname }: { pathname: string }) {
+function MobileNav({ pathname, onToggleDesktop }: { pathname: string; onToggleDesktop: () => void }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -168,9 +168,12 @@ function MobileNav({ pathname }: { pathname: string }) {
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
-        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-nav-foreground hover:bg-accent md:hidden"
-        aria-label="Open menu"
+        onClick={() => {
+          if (window.matchMedia("(min-width: 768px)").matches) onToggleDesktop();
+          else setOpen(true);
+        }}
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-nav-foreground hover:bg-accent"
+        aria-label="Toggle menu"
       >
         <Menu className="h-5 w-5" />
       </button>
@@ -206,6 +209,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { session, profile, loading } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("rb-sidebar") === "closed") setSidebarOpen(false);
+    } catch {}
+  }, []);
+  const toggleSidebar = () =>
+    setSidebarOpen((o) => {
+      try {
+        localStorage.setItem("rb-sidebar", o ? "closed" : "open");
+      } catch {}
+      return !o;
+    });
 
   useEffect(() => {
     if (!loading && !session) void navigate({ to: "/auth", replace: true });
@@ -226,8 +242,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-nav/95 text-nav-foreground backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1380px] items-center gap-3 px-4 md:gap-5 md:px-6">
-          <MobileNav pathname={pathname} />
+        <div className="flex h-16 items-center gap-3 px-4 md:gap-5">
+          <MobileNav pathname={pathname} onToggleDesktop={toggleSidebar} />
           <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="RECS home">
             <img src="/logo.png" alt="RECS" className="h-9 w-auto" />
             <span className="hidden text-[10px] font-bold uppercase leading-tight tracking-[0.18em] text-muted-foreground xl:block">
@@ -267,13 +283,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1380px] gap-6 px-4 py-6 md:px-6">
-        <aside className="hidden w-52 shrink-0 md:block">
-          <nav className="rb-card sticky top-24 flex flex-col gap-1 p-2" aria-label="Main navigation">
-            <NavItems pathname={pathname} />
-          </nav>
-        </aside>
-        <main className="min-w-0 flex-1">
+      <div className="flex">
+        {sidebarOpen && (
+          <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-56 shrink-0 overflow-y-auto border-r border-border bg-card md:block">
+            <p className="truncate border-b border-border px-5 py-4 text-lg font-bold">{profile?.username}</p>
+            <nav className="flex flex-col gap-1 p-2" aria-label="Main navigation">
+              <NavItems pathname={pathname} />
+            </nav>
+          </aside>
+        )}
+        <main className="mx-auto min-w-0 max-w-[1180px] flex-1 px-4 py-6 md:px-8">
           {children}
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 px-1 py-4 text-[11px] leading-relaxed text-muted-foreground">
             <span>© 2026 RECS</span>
