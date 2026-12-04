@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep avatar wear recency in a per-user browser storage history through `avatar-recents`; this preserves ordering without changing avatar save or ownership rules.
+- Keep avatar category menus separate from the editor's equipment logic so hover, keyboard, and touch navigation share the same filters.
