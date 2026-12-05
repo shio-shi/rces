@@ -1,15 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Check, ChevronRight, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/AppLayout";
 import { useAuth } from "@/lib/auth";
-import { ITEM_KINDS, isBodyPartKind, type Item } from "@/lib/format";
+import { isBodyPartKind, type Item } from "@/lib/format";
 import type { AvatarColors, LoadedAccessory, WornClothing } from "@/components/Avatar3D";
-import { CLOTHING_KINDS, isClothingKind } from "@/lib/clothing";
+import { isClothingKind } from "@/lib/clothing";
 import type { AccessoryMeta } from "@/lib/rbxm";
+import { Button } from "@/components/ui/button";
+import { ItemBadge } from "@/components/ItemBadge";
+import { AvatarCategoryMenu, avatarKindLabel, type AvatarCategory } from "@/components/AvatarCategoryMenu";
+import { readWearHistory, recordWear, sortByRecentWear, type WearHistory } from "@/lib/avatar-recents";
 
 const Avatar3D = lazy(() => import("@/components/Avatar3D").then((m) => ({ default: m.Avatar3D })));
 
@@ -61,11 +65,21 @@ function AvatarPage() {
   const uid = session?.user.id;
   const [colors, setColors] = useState<AvatarColors>(DEFAULT_COLORS);
   const [equipped, setEquipped] = useState<string[]>([]);
-  const [tab, setTab] = useState<"accessories" | "body">("accessories");
+  const [category, setCategory] = useState<AvatarCategory>("Recent");
   const [kind, setKind] = useState<string>("all");
+  const [wearHistory, setWearHistory] = useState<WearHistory>({});
   const [advanced, setAdvanced] = useState(false);
   const [part, setPart] = useState<keyof AvatarColors>("head");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!uid) return;
+    try {
+      setWearHistory(readWearHistory(localStorage.getItem(`rb-avatar-recent:${uid}`)));
+    } catch {
+      setWearHistory({});
+    }
+  }, [uid]);
 
   useEffect(() => {
     if (!profile) return;
@@ -78,7 +92,8 @@ function AvatarPage() {
     queryKey: ["avatar-owned", uid],
     enabled: !!uid,
     queryFn: async () => {
-      const { data, error } = await supabase.from("user_items").select("item:items(*)").eq("user_id", uid!);
+      if (!uid) return [];
+      const { data, error } = await supabase.from("user_items").select("item:items(*)").eq("user_id", uid).order("acquired_at", { ascending: false });
       if (error) throw error;
       const map = new Map<string, Item>();
       for (const r of (data ?? []) as unknown as { item: Item | null }[]) if (r.item) map.set(r.item.id, r.item);
@@ -176,7 +191,11 @@ function AvatarPage() {
   });
   const visibleClothing = (clothing ?? []).filter((c) => wornIds.includes(c.itemId));
 
-  const list = (owned ?? []).filter((i) => kind === "all" || i.kind === kind);
+  const list = sortByRecentWear((owned ?? []).filter((i) =>
+    kind !== "all" ? i.kind === kind
+      : category === "Clothing" ? !isBodyPartKind(i.kind)
+      : category === "Body" ? isBodyPartKind(i.kind)
+      : true), wearHistory);
 // Items that compete for the same slot: one shirt, one pants, one t-shirt, one face image.
 // 3D face accessories (shades, masks...) have no slot, so they stack.
 const slotOf = (i?: { kind: string; isFaceImage?: boolean }) =>
@@ -187,6 +206,16 @@ const slotOf = (i?: { kind: string; isFaceImage?: boolean }) =>
 
 const toggle = (id: string) => {
   const it = owned?.find((i) => i.id === id);
+  if (!it) return;
+  if (!equipped.includes(id) && equipped.length < 100) {
+    setWearHistory(previous => {
+      const next = recordWear(previous, id, Date.now());
+      if (uid) {
+        try { localStorage.setItem(`rb-avatar-recent:${uid}`, JSON.stringify(next)); } catch {}
+      }
+      return next;
+    });
+  }
   setEquipped((e) => {
     if (e.includes(id)) return e.filter((x) => x !== id);
     const slot = slotOf(it);
@@ -220,19 +249,17 @@ const toggle = (id: string) => {
 
   return (
     <AppLayout>
-      <div className="rb-card p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h1 className="rb-heading mb-0">Avatar Editor</h1>
-          <button
-            onClick={save}
-            disabled={saving}
-            className="rounded-md bg-primary px-4 py-1.5 text-sm font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {saving ? "Saving..." : "Save"}
-          </button>
+      <section aria-label="Avatar editor">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold leading-tight">Avatar Editor</h1>
+          <div className="flex items-center gap-3">
+            <Button asChild variant="secondary"><Link to="/catalog">Get More</Link></Button>
+            <Button onClick={save} disabled={saving}><Save />{saving ? "Saving..." : "Save"}</Button>
+          </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="h-[420px] overflow-hidden rounded-md border border-border bg-muted">
+        <div className="avatar-editor-grid">
+          <div className="avatar-editor-preview relative overflow-hidden bg-surface">
+            <span className="absolute right-4 top-4 z-10 rounded-full bg-card px-3 py-1 text-xs font-bold">R6</span>
             <Suspense
               fallback={
                 <div className="flex h-full items-center justify-center">
@@ -250,31 +277,13 @@ const toggle = (id: string) => {
           </div>
 
           <div>
-            <div className="mb-3 flex gap-1 border-b border-border">
-              {(["accessories", "body"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`px-4 py-2 text-sm font-bold ${tab === t ? "border-b-2 border-primary text-primary" : "text-muted-foreground"}`}
-                >
-                  {t === "accessories" ? "Accessories" : "Body / Skin Tone"}
-                </button>
-              ))}
+            <AvatarCategoryMenu category={category} kind={kind} onSelect={(group, value) => { setCategory(group); setKind(value); }} />
+            <div className="flex min-h-14 items-center gap-1 text-base text-muted-foreground">
+              <span>{category}</span><ChevronRight className="size-4" /><span>{avatarKindLabel(kind)}</span>
             </div>
 
-            {tab === "accessories" ? (
+            {kind !== "skin" ? (
               <>
-                <div className="mb-3 flex flex-wrap gap-1">
-                  {["all", ...ITEM_KINDS, ...CLOTHING_KINDS].map((k) => (
-                    <button
-                      key={k}
-                      onClick={() => setKind(k)}
-                      className={`rounded-full border px-3 py-0.5 text-xs font-bold capitalize ${kind === k ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"}`}
-                    >
-                      {k}
-                    </button>
-                  ))}
-                </div>
                 {isLoading ? (
                   <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
                 ) : list.length === 0 ? (
@@ -282,22 +291,24 @@ const toggle = (id: string) => {
                     You don't own any items here yet. <Link to="/catalog" className="text-primary underline">Visit the catalog</Link>.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <div className="avatar-editor-items">
                     {list.map((i) => {
                       const on = equipped.includes(i.id);
                       return (
-                        <button
+                        <Button
+                          variant="ghost"
                           key={i.id}
                           onClick={() => toggle(i.id)}
-                          className={`relative rounded-md border p-1 text-left ${on ? "border-primary ring-2 ring-primary" : "border-border hover:bg-accent"}`}
+                          aria-label={`${on ? "Remove" : "Wear"} ${i.name}`}
+                          aria-pressed={on}
+                          className="block h-auto min-w-0 whitespace-normal rounded-none p-0 text-left hover:bg-transparent"
                         >
-                          <div className="aspect-square overflow-hidden rounded bg-muted">
+                          <div className={`relative aspect-square overflow-hidden rounded-lg bg-secondary ${on ? "ring-2 ring-primary ring-inset" : ""}`}>
                             {i.image_url && <img src={i.image_url} alt={i.name} className="h-full w-full object-contain" />}
-                          </div>
-                          <p className="mt-1 truncate text-xs font-bold">{i.name}</p>
+                            <ItemBadge cls={i.class} />
                           {on && (
-                            <span className="absolute left-1 top-1 rounded bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                              Equipped
+                            <span className="absolute right-2 top-2 rounded-full bg-primary p-1 text-primary-foreground">
+                              <Check className="size-4" />
                             </span>
                           )}
                           {!i.has3d && !isClothingKind(i.kind) && (
@@ -305,7 +316,9 @@ const toggle = (id: string) => {
                               No 3D
                             </span>
                           )}
-                        </button>
+                          </div>
+                          <p className="mt-2 min-h-10 break-words text-sm font-medium leading-5">{i.name}</p>
+                        </Button>
                       );
                     })}
                   </div>
@@ -313,6 +326,7 @@ const toggle = (id: string) => {
               </>
             ) : (
               <div>
+                <h2 className="mb-4 text-xl font-bold">Skin Tone</h2>
                 <label className="mb-3 flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
                   Advanced (color each body part)
@@ -320,24 +334,27 @@ const toggle = (id: string) => {
                 {advanced && (
                   <div className="mb-3 flex flex-wrap gap-1">
                     {PARTS.map((p) => (
-                      <button
+                      <Button
+                        variant="outline"
                         key={p.key}
                         onClick={() => setPart(p.key)}
                         className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold ${part === p.key ? "border-primary" : "border-border"}`}
                       >
                         <span className="h-3 w-3 rounded-sm border border-border" style={{ background: colors[p.key] }} />
                         {p.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
                 <div className="grid grid-cols-8 gap-1.5">
                   {PALETTE.map((c) => (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={c}
                       title={c}
+                      aria-label={`Skin color ${c}`}
                       onClick={() => pickColor(c)}
-                      className="aspect-square rounded-full border-2 border-border hover:scale-110"
+                      className="h-auto w-full aspect-square rounded-full border-2 border-border p-0 hover:scale-110"
                       style={{ background: c }}
                     />
                   ))}
@@ -346,7 +363,7 @@ const toggle = (id: string) => {
             )}
           </div>
         </div>
-      </div>
+      </section>
     </AppLayout>
   );
 }

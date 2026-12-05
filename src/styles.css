@@ -415,3 +415,52 @@
     animation-play-state: paused;
   }
 }
+
+/* Avatar editor: unframed preview and catalog-style wardrobe. */
+.avatar-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.avatar-editor-preview {
+  height: 440px;
+}
+
+.avatar-editor-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 12px;
+}
+
+.avatar-menu-row {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr);
+  align-items: start;
+}
+
+.avatar-menu-row > p {
+  padding-top: 8px;
+}
+
+.avatar-menu-row > div {
+  border-left: 1px solid var(--border);
+  padding-left: 14px;
+}
+
+@media (min-width: 1400px) {
+  .avatar-editor-items { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1050px) {
+  .avatar-editor-items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .avatar-editor-grid { grid-template-columns: minmax(200px, 0.85fr) minmax(0, 1.4fr); }
+  .avatar-menu-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .avatar-menu-row > div { border: 0; padding-left: 0; }
+}
+
+@media (max-width: 700px) {
+  .avatar-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .avatar-editor-preview { height: 360px; }
+}
