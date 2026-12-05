@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { ACCESSORY_CATEGORIES, BODY_CATEGORIES, CLOTHES_CATEGORIES } from "@/lib/avatar-recents";
 
 export type AvatarCategory = "Recent" | "Clothing" | "Body";
-export const avatarKindLabel = (kind: string) => ({ all: "All", shirt: "Shirts", pants: "Pants", tshirt: "T-Shirts", arm: "Arms", leg: "Legs", shoulder: "Shoulder", skin: "Skin Tone" })[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);
+const KIND_LABELS: Record<string, string> = { all: "All", shirt: "Shirts", pants: "Pants", tshirt: "T-Shirts", arm: "Arms", leg: "Legs", shoulder: "Shoulder", skin: "Skin Tone" };
+export const avatarKindLabel = (kind: string) => KIND_LABELS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1);
 
 export function AvatarCategoryMenu({ category, kind, onSelect }: {
   category: AvatarCategory;
@@ -33,7 +34,7 @@ export function AvatarCategoryMenu({ category, kind, onSelect }: {
     <div ref={menu} className="relative z-20" onMouseLeave={() => setOpen(null)} onKeyDown={event => { if (event.key === "Escape") setOpen(null); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}>
       <nav aria-label="Avatar categories" className="grid grid-cols-3 border-b border-border bg-card">
         {(["Recent", "Clothing", "Body"] as const).map(group => (
-          <Button key={group} variant="ghost" aria-haspopup="menu" aria-expanded={open === group} onMouseEnter={() => setOpen(group)} onClick={() => setOpen(open === group ? null : group)} className={`h-12 rounded-none border-b-[3px] text-base ${category === group ? "border-foreground" : "border-transparent text-muted-foreground"}`}>
+          <Button key={group} variant="ghost" aria-haspopup="menu" aria-expanded={open === group} onMouseEnter={() => setOpen(group)} onClick={() => setOpen(group)} className={`h-12 rounded-none border-b-[3px] text-base ${category === group ? "border-foreground" : "border-transparent text-muted-foreground"}`}>
             {group}<ChevronDown className="size-3" />
           </Button>
         ))}
