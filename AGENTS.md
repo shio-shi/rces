@@ -11,3 +11,4 @@
 
 - Keep avatar wear recency in a per-user browser storage history through `avatar-recents`; this preserves ordering without changing avatar save or ownership rules.
 - Keep avatar category menus separate from the editor's equipment logic so hover, keyboard, and touch navigation share the same filters.
+- Calculate profile RAP from owned copies, not unique catalog items; reuse the same ownership-filtered equipped IDs for the profile avatar and worn-item list to keep both views consistent.

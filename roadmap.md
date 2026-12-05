@@ -1,0 +1,2 @@
+- [ ] Arrange user profiles to match the reference with counts, RAP, About, avatar, worn items, and inventory.
+- [ ] Test populated profiles, privacy, and desktop/mobile layouts.
