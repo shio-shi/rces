@@ -1,12 +1,28 @@
+import rawbuxLogo from "@/assets/rawbux-logo.png.asset.json";
+
+/**
+ * The Rawribux currency mark. The uploaded artwork is a white-on-transparent
+ * PNG, so it is painted through a CSS mask with `currentColor`. That keeps the
+ * icon readable on both themes and inside any coloured text, exactly like the
+ * previous inline SVG did.
+ */
 export function RawbuxIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path
-        d="M5.6 2.4 21.6 6.7 17.3 22.7 1.3 18.4 5.6 2.4Z"
-        fill="currentColor"
-      />
-      <path d="M9.6 9.4 14.9 10.8 13.5 16.1 8.2 14.7 9.6 9.4Z" fill="var(--color-card)" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className={`inline-block shrink-0 align-[-0.15em] ${className}`}
+      style={{
+        backgroundColor: "currentColor",
+        WebkitMaskImage: `url(${rawbuxLogo.url})`,
+        maskImage: `url(${rawbuxLogo.url})`,
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+      }}
+    />
   );
 }
 
