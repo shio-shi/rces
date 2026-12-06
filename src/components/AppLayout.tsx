@@ -205,7 +205,7 @@ function MobileNav({ pathname, onToggleDesktop }: { pathname: string; onToggleDe
   );
 }
 
-export function AppLayout({ children }: { children: ReactNode }) {
+export function AppLayout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { session, profile, loading } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -292,7 +292,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </nav>
           </aside>
         )}
-        <main className="mx-auto min-w-0 max-w-[1180px] flex-1 px-4 py-6 md:px-8">
+        <main className={`mx-auto min-w-0 flex-1 px-4 py-6 md:px-8 ${wide ? "max-w-[1800px]" : "max-w-[1180px]"}`}>
           {children}
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 px-1 py-4 text-[11px] leading-relaxed text-muted-foreground">
             <span>© 2026 RECS</span>

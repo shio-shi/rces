@@ -27,11 +27,13 @@ export function ItemCard({
   priceLabel,
   showValue,
   creator,
+  variant = "default",
 }: {
   item: Item;
   priceLabel?: string;
   showValue?: boolean;
   creator?: string | null;
+  variant?: "default" | "catalog";
 }) {
   const limited = isLimitedNow(item);
   return (
@@ -39,18 +41,18 @@ export function ItemCard({
       to="/item/$itemId"
       // Readable link from the item's name; falls back to the id if the name has no letters or numbers
       params={{ itemId: itemSlug(item.name) || item.id }}
-      className="rb-card group overflow-hidden transition-colors hover:border-foreground/45"
+      className={variant === "catalog" ? "group block min-w-0" : "rb-card group overflow-hidden transition-colors hover:border-foreground/45"}
     >
-      <ItemThumb item={item} className="aspect-square" />
-      <div className="border-t border-border p-2">
-        <div className="truncate text-sm font-semibold group-hover:text-primary">{item.name}</div>
+      <ItemThumb item={item} className={variant === "catalog" ? "aspect-square overflow-hidden rounded-lg transition-colors group-hover:bg-accent" : "aspect-square"} />
+      <div className={variant === "catalog" ? "pt-2.5" : "border-t border-border p-2"}>
+        <div className={variant === "catalog" ? "line-clamp-2 text-base font-semibold leading-snug group-hover:underline" : "truncate text-sm font-semibold group-hover:text-primary"}>{item.name}</div>
         {creator && (
           <div className="truncate text-xs text-muted-foreground">
             By <span className="font-semibold text-primary">{creator}</span>
           </div>
         )}
         <div className="mt-0.5 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">
+          <span className={variant === "catalog" ? "hidden" : "text-xs text-muted-foreground"}>
             {item.class === "normal" ? (
               <span className="capitalize">{kindLabel(item.kind)}</span>
             ) : (
@@ -61,7 +63,7 @@ export function ItemCard({
               </span>
             )}
           </span>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold">
+          <span className={`inline-flex items-center gap-1 font-semibold ${variant === "catalog" ? "mt-1 text-base text-muted-foreground" : "text-sm"}`}>
             {priceLabel ? (
               <span className="text-xs text-muted-foreground">{priceLabel}</span>
             ) : (

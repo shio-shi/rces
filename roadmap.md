@@ -1,2 +1,3 @@
 - [ ] Arrange user profiles to match the reference with counts, RAP, About, avatar, worn items, and inventory.
 - [ ] Test populated profiles, privacy, and desktop/mobile layouts.
+- [x] Match the catalog reference with category navigation, search, and unframed item listings; verify desktop and mobile.
