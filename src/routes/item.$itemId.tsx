@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/AppLayout";
@@ -164,116 +164,118 @@ function ItemPage() {
     await qc.invalidateQueries({ queryKey: ["item", itemId] });
   }
 
+  const collectible = item.class !== "normal";
+  const created = new Date(item.created_at).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const buyBtn = (
+    <button
+      onClick={buy}
+      disabled={buying}
+      className="h-14 w-full rounded-lg bg-buy text-xl font-bold text-buy-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-56"
+    >
+      {buying ? "Buying..." : "Buy"}
+    </button>
+  );
+  const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+    <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-2 text-base sm:grid-cols-[150px_minmax(0,1fr)]">
+      <div className="text-muted-foreground">{label}</div>
+      <div className="min-w-0 font-semibold">{children}</div>
+    </div>
+  );
+
   return (
     <AppLayout>
-      <div className="rb-card p-4">
-        <div className="flex flex-col gap-6 md:flex-row">
-          <ItemThumb item={item} className="aspect-square w-full rounded md:w-80" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold">{item.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-              <span className="rounded bg-secondary px-2 py-0.5 font-semibold capitalize">
-                {kindLabel(item.kind)}
-              </span>
-              {creator && (
-                <span className="text-muted-foreground">
-                  By{" "}
-                  <Link
-                    to="/users/$username"
-                    params={{ username: creator }}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {creator}
-                  </Link>
-                </span>
+      <div className="flex flex-col gap-6 md:flex-row">
+        <div className="relative w-full shrink-0 md:w-[420px]">
+          <ItemThumb item={item} className="aspect-square w-full rounded-xl bg-secondary" />
+          {collectible && (
+            <span
+              className={`absolute bottom-3 left-3 rounded px-2 py-0.5 text-xs font-bold text-primary-foreground ${
+                item.class === "limitedu" ? "bg-limitedu" : "bg-limited"
+              }`}
+            >
+              {CLASS_LABEL[item.class]}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-3xl font-bold sm:text-4xl">{item.name}</h1>
+          <div className="mt-1 text-base text-muted-foreground">
+            By{" "}
+            {creator ? (
+              <Link
+                to="/users/$username"
+                params={{ username: creator }}
+                className="font-semibold text-foreground hover:underline"
+              >
+                {creator}
+              </Link>
+            ) : (
+              <span className="font-semibold text-foreground">RECS</span>
+            )}
+          </div>
+          <div className="my-4 border-t border-border" />
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 text-base sm:grid-cols-[150px_minmax(0,1fr)]">
+              <div className="text-muted-foreground">{limited ? "Best Price" : "Price"}</div>
+              {!limited || cheapest !== null ? (
+                <div className="flex items-center gap-1.5 text-2xl font-bold">
+                  <RawbuxIcon className="h-5 w-5" />
+                  {num(limited ? (cheapest ?? 0) : item.price)}
+                </div>
+              ) : (
+                <div className="font-semibold">No one is currently selling this item.</div>
               )}
-              {item.class !== "normal" && (
-                <span
-                  className={`rounded px-2 py-0.5 font-bold text-primary-foreground ${
-                    item.class === "limitedu" ? "bg-limitedu" : "bg-limited"
-                  }`}
-                >
-                  {CLASS_LABEL[item.class]}
-                </span>
-              )}
-              {!limited && item.class !== "normal" && item.sale_ends_at && (
-                <span className="font-semibold text-destructive">
+            </div>
+            {(!limited || cheapest !== null) && buyBtn}
+          </div>
+
+          {!limited && collectible && (item.sale_ends_at || item.stock !== null) && (
+            <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold">
+              {item.sale_ends_at && (
+                <span className="text-destructive">
                   Goes limited in {formatCountdown(item.sale_ends_at)}
                 </span>
               )}
-              {!limited && item.class !== "normal" && item.stock !== null && (
-                <span className="font-semibold text-muted-foreground">
-                  Stock: {num(item.stock)} remaining
-                </span>
+              {item.stock !== null && (
+                <span className="text-muted-foreground">Stock: {num(item.stock)} remaining</span>
               )}
             </div>
+          )}
 
-            <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
-              {item.description || "No description."}
-            </p>
-
-            <div className="mt-5 rb-card p-4">
-              {!limited ? (
-                <>
-                  <div className="text-xs font-semibold uppercase text-muted-foreground">Price</div>
-                  <div className="flex items-center gap-1 text-2xl font-bold">
-                    <RawbuxIcon className="h-5 w-5" />
-                    {num(item.price)}
-                  </div>
-                  <button
-                    onClick={buy}
-                    disabled={buying}
-                    className="mt-3 rounded-md bg-buy px-6 py-2 text-sm font-bold text-buy-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {buying ? "Buying..." : "Buy Now"}
-                  </button>
-                </>
-              ) : cheapest !== null ? (
-                <>
-                  <div className="text-xs font-semibold uppercase text-muted-foreground">
-                    Best price
-                  </div>
-                  <div className="flex items-center gap-1 text-2xl font-bold">
-                    <RawbuxIcon className="h-5 w-5" />
-                    {num(cheapest)}
-                  </div>
-                  <button
-                    onClick={buy}
-                    disabled={buying}
-                    className="mt-3 rounded-md bg-buy px-6 py-2 text-sm font-bold text-buy-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {buying ? "Buying..." : "Buy Now"}
-                  </button>
-                </>
-              ) : (
-                <p className="text-sm font-semibold">No one is currently selling this item.</p>
-              )}
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <div className="rb-card p-3">
-                <div className="text-xs uppercase text-muted-foreground">Copies sold</div>
-                <div className="font-bold">{num(item.copies_sold)}</div>
-              </div>
-              <div className="rb-card p-3">
-                <div className="text-xs uppercase text-muted-foreground">Recent average price</div>
-                <div className="flex items-center gap-1 font-bold">
-                  <RawbuxIcon />
-                  {num(item.rap)}
-                </div>
-              </div>
-              <div className="rb-card p-3">
-                <div className="text-xs uppercase text-muted-foreground">Value</div>
-                <div className="flex items-center gap-1 font-bold">
-                  <RawbuxIcon />
-                  {num(item.value)}
-                </div>
-              </div>
-              <div className="rb-card p-3">
-                <div className="text-xs uppercase text-muted-foreground">Owners</div>
-                <div className="font-bold">{num(owners.length)}</div>
-              </div>
-            </div>
+          <div className="mt-3">
+            <Row label="Type">
+              <span className="font-normal text-muted-foreground">{kindLabel(item.kind)}</span>
+            </Row>
+            {collectible && (
+              <>
+                <Row label="Copies Sold">{num(item.copies_sold)}</Row>
+                <Row label="Recent Avg Price">
+                  <span className="inline-flex items-center gap-1">
+                    <RawbuxIcon />
+                    {num(item.rap)}
+                  </span>
+                </Row>
+                <Row label="Value">
+                  <span className="inline-flex items-center gap-1">
+                    <RawbuxIcon />
+                    {num(item.value)}
+                  </span>
+                </Row>
+                <Row label="Owners">{num(owners.length)}</Row>
+              </>
+            )}
+            <Row label="Created">{created}</Row>
+            <Row label="Description">
+              <span className="whitespace-pre-wrap font-normal text-muted-foreground">
+                {item.description || "No description."}
+              </span>
+            </Row>
+          </div>
 
             {limited && mine.length > 0 && (
               <div className="mt-4 rb-card p-4">
@@ -317,10 +319,11 @@ function ItemPage() {
                 </div>
               </div>
             )}
-          </div>
         </div>
+      </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+      {collectible && (
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           <section>
             <h2 className="rb-heading">Resellers</h2>
             {resellers.length === 0 ? (
@@ -369,7 +372,7 @@ function ItemPage() {
             )}
           </section>
         </div>
-      </div>
+      )}
     </AppLayout>
   );
 }
