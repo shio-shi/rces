@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 export const adminStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { isAdmin } = await import("./admin.server");
@@ -38,7 +39,8 @@ export const publishItem = createServerFn({ method: "POST" })
       timerSeconds?: number | null;
       stock?: number | null;
       value?: number | null;
-    }) => data,
+      hidden?: boolean;
+    }) => ({ ...data, hidden: z.boolean().default(false).parse(data.hidden) }),
   )
   .handler(async ({ data }) => {
     const { requireAdmin } = await import("./admin.server");
@@ -58,6 +60,7 @@ export const publishItem = createServerFn({ method: "POST" })
       class: data.cls,
       description: data.description,
       image_url: data.imageUrl || null,
+      hidden: data.hidden,
       price: Math.max(0, Math.round(data.price)),
       sale_ends_at: saleEnds,
       stock:

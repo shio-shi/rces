@@ -1,0 +1,2 @@
+ALTER TABLE public.items ADD COLUMN hidden boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.items.hidden IS 'Omit this item from public catalog discovery; does not change ownership or direct item access.';

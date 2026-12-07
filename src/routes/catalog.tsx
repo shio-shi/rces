@@ -8,6 +8,7 @@ import { ItemCard } from "@/components/ItemCard";
 import { BODY_PART_KINDS, ITEM_KINDS, kindLabel, type Item } from "@/lib/format";
 import { CLOTHING_KINDS } from "@/lib/clothing";
 import { Button } from "@/components/ui/button";
+import { visibleCatalogItems } from "@/lib/catalog-visibility";
 
 export const Route = createFileRoute("/catalog")({
   head: () => ({
@@ -66,7 +67,7 @@ function CatalogPage() {
     queryKey: ["catalog", cls, kind, term],
     staleTime: 60 * 1000,
     queryFn: async () => {
-      let q = supabase.from("items").select("*").order("created_at", { ascending: false });
+      let q = visibleCatalogItems(supabase.from("items").select("*")).order("created_at", { ascending: false });
       if (cls === "clothing") q = q.in("kind", [...CLOTHING_KINDS]);
       else {
         q = q.not("kind", "in", `(${CLOTHING_KINDS.join(",")})`);

@@ -153,6 +153,7 @@ export type Database = {
           created_at: string
           creator_id: string | null
           description: string
+          hidden: boolean
           id: string
           image_url: string | null
           kind: Database["public"]["Enums"]["item_kind"]
@@ -171,6 +172,7 @@ export type Database = {
           created_at?: string
           creator_id?: string | null
           description?: string
+          hidden?: boolean
           id?: string
           image_url?: string | null
           kind: Database["public"]["Enums"]["item_kind"]
@@ -187,6 +189,7 @@ export type Database = {
           created_at?: string
           creator_id?: string | null
           description?: string
+          hidden?: boolean
           id?: string
           image_url?: string | null
           kind?: Database["public"]["Enums"]["item_kind"]

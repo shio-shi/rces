@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
+import { Switch } from "@/components/ui/switch";
 import {
   adminBanUser,
   adminCreatePromocode,
@@ -137,6 +138,7 @@ function AdminPage() {
   const [timerS, setTimerS] = useState("0");
   const [stock, setStock] = useState("");
   const [itemValue, setItemValue] = useState("");
+  const [hidden, setHidden] = useState(false);
 
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<FoundUser | null>(null);
@@ -260,12 +262,14 @@ function AdminPage() {
           timerSeconds: cls === "normal" ? null : Number(timerS) || 0,
           stock: cls !== "normal" && stock.trim() !== "" ? Number(stock) || 0 : null,
           value: itemValue.trim() !== "" ? Number(itemValue) || 0 : null,
+          hidden,
         },
       });
       toast.success("Item published.");
       setName("");
       setDescription("");
       setImageUrl("");
+      setHidden(false);
       await reloadItems();
     } catch (e) {
       toast.error((e as Error).message);
@@ -453,6 +457,13 @@ function AdminPage() {
             </div>
             </>
           )}
+          <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3 sm:col-span-2">
+            <div>
+              <label htmlFor="publish-hidden" className="cursor-pointer text-sm font-medium">Hidden</label>
+              <p id="publish-hidden-description" className="text-xs text-muted-foreground">Keep this item out of the catalog.</p>
+            </div>
+            <Switch id="publish-hidden" aria-describedby="publish-hidden-description" checked={hidden} onCheckedChange={setHidden} />
+          </div>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

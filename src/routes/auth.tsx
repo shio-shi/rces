@@ -54,6 +54,7 @@ function AuthPage() {
       const { data } = await supabase
         .from("items")
         .select("id, name, image_url")
+        .eq("hidden", false)
         .not("image_url", "is", null)
         .order("created_at", { ascending: false })
         .limit(24);
