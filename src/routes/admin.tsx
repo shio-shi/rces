@@ -30,6 +30,7 @@ import {
   adminRestockItem,
   adminSetItemRap,
   adminSetItemValue,
+  adminSetItemHidden,
   adminSetPromocodeActive,
   adminStatus,
   adminUnbanUser,
@@ -94,6 +95,7 @@ type AdminItem = {
   stock: number | null;
   sale_ends_at: string | null;
   description: string;
+  hidden: boolean;
 };
 
 type InventoryRow = {
@@ -123,6 +125,7 @@ function AdminPage() {
   const getInventory = useServerFn(adminGetInventory);
   const giveItem = useServerFn(adminGiveItem);
   const removeUserItem = useServerFn(adminRemoveUserItem);
+  const setItemHidden = useServerFn(adminSetItemHidden);
 
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [pw, setPw] = useState("");
@@ -281,6 +284,18 @@ function AdminPage() {
     try {
       await deleteItem({ data: { itemId: item.id } });
       toast.success("Item deleted.");
+      await reloadItems();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function doToggleHidden(item: AdminItem) {
+    try {
+      await setItemHidden({ data: { itemId: item.id, hidden: !item.hidden } });
+      toast.success(
+        item.hidden ? `"${item.name}" is back in the catalog.` : `"${item.name}" is hidden from the catalog.`,
+      );
       await reloadItems();
     } catch (e) {
       toast.error((e as Error).message);
@@ -728,11 +743,22 @@ function AdminPage() {
                   {i.kind} · {i.class === "limitedu" ? "Limited U" : i.class} · {i.price.toLocaleString("en-US")} Rawbux
                   {i.class !== "normal" ? ` · ${i.copies_sold} sold` : ""}
                 </span>
+                {i.hidden && (
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Hidden
+                  </span>
+                )}
                 <EditEditor item={i} onSaved={reloadItems} />
                 {BODY_KINDS.includes(i.kind) ? <BodyPartEditor item={i} /> : <AccessoryEditor item={i} />}
                 {i.kind === "face" && <FaceEditor item={i} />}
                 <ValueEditor item={i} onSaved={reloadItems} />
                 {i.class !== "normal" && <RestockEditor item={i} onSaved={reloadItems} />}
+                <button
+                  onClick={() => doToggleHidden(i)}
+                  className="rounded-md border border-border px-3 py-1 text-xs font-bold hover:bg-surface"
+                >
+                  {i.hidden ? "Unhide" : "Hide"}
+                </button>
                 <button
                   onClick={() => doDeleteItem(i)}
                   className="rounded-md bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground hover:opacity-90"

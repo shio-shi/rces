@@ -235,7 +235,7 @@ export const adminListItems = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("items")
-      .select("id, name, kind, class, price, copies_sold, rap, value, stock, sale_ends_at, description")
+      .select("id, name, kind, class, price, copies_sold, rap, value, stock, sale_ends_at, description, hidden")
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })
       .range(offset, offset + limit - 1);
@@ -312,6 +312,23 @@ export const adminEditItem = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin
       .from("items")
       .update({ name, description: data.description })
+      .eq("id", data.itemId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+// Turns catalog visibility on or off for an already published item, so a hidden item can be put
+// back in the catalog without republishing it. Hiding only affects catalog discovery: owners keep
+// their copies and direct item pages still work.
+export const adminSetItemHidden = createServerFn({ method: "POST" })
+  .inputValidator((data: { itemId: string; hidden: boolean }) => data)
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("./admin.server");
+    await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("items")
+      .update({ hidden: data.hidden })
       .eq("id", data.itemId);
     if (error) throw new Error(error.message);
     return { ok: true as const };
