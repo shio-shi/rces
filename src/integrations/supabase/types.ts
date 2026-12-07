@@ -160,12 +160,14 @@ export type Database = {
           name: string
           price: number
           rap: number
+          sale_behavior: string
           sale_ends_at: string | null
           stock: number | null
           value: number
           item_is_limited: boolean | null
+          item_is_offsale: boolean | null
         }
-        ComputedFields: "item_is_limited"
+        ComputedFields: "item_is_limited" | "item_is_offsale"
         Insert: {
           class?: Database["public"]["Enums"]["item_class"]
           copies_sold?: number
@@ -179,6 +181,7 @@ export type Database = {
           name: string
           price?: number
           rap?: number
+          sale_behavior?: string
           sale_ends_at?: string | null
           stock?: number | null
           value?: number
@@ -196,6 +199,7 @@ export type Database = {
           name?: string
           price?: number
           rap?: number
+          sale_behavior?: string
           sale_ends_at?: string | null
           stock?: number | null
           value?: number
@@ -482,6 +486,15 @@ export type Database = {
       }
       inventory_is_private: { Args: { _user_id: string }; Returns: boolean }
       item_is_limited: {
+        Args: {
+          _item: Omit<
+            Database["public"]["Tables"]["items"]["Row"],
+            Database["public"]["Tables"]["items"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      item_is_offsale: {
         Args: {
           _item: Omit<
             Database["public"]["Tables"]["items"]["Row"],
