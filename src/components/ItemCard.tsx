@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CLASS_LABEL, isLimitedNow, kindLabel, type Item } from "@/lib/format";
+import { CLASS_LABEL, isLimitedNow, isOffsaleNow, kindLabel, type Item } from "@/lib/format";
 import { RawbuxIcon } from "@/components/RawbuxIcon";
 import { ItemBadge } from "@/components/ItemBadge";
 import { itemSlug } from "@/lib/slug";
@@ -64,7 +64,7 @@ export function ItemCard({
             )}
           </span>
           <span className={`inline-flex items-center gap-1 font-semibold ${variant === "catalog" ? "mt-1 text-base text-muted-foreground" : "text-sm"}`}>
-            {priceLabel ? (
+            {isOffsaleNow(item) ? <span>Offsale</span> : priceLabel ? (
               <span className="text-xs text-muted-foreground">{priceLabel}</span>
             ) : (
               <>

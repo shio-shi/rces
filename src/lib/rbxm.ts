@@ -1,5 +1,6 @@
 // @ts-nocheck -- binary parser; indexed access is bounds-checked by format.
 // Parser for Roblox model files (.rbxm binary and XML) that extracts accessory data.
+import { decompress } from "fzstd";
 
 export type AccessoryMeta = {
   name: string;
@@ -119,7 +120,7 @@ function parseBinary(buf: Uint8Array): Inst[] {
   const r = new Reader(buf);
   r.pos = 14 + 2; // magic + signature + version
   r.u32(); // class count
-  r.u32(); // instance count
+  if (r.u32() > 20000) throw new Error("This Roblox model has too many parts to import.");
   r.pos += 8;
   const classes = new Map<number, { name: string; refs: number[] }>();
   const insts = new Map<number, Inst>();
@@ -127,14 +128,15 @@ function parseBinary(buf: Uint8Array): Inst[] {
     const name = new TextDecoder().decode(r.bytes(4));
     const comp = r.u32();
     const len = r.u32();
+    if (len > 32_000_000 || comp > 6_000_000) throw new Error("This Roblox model is too large to unpack.");
     r.pos += 4;
     let data: Uint8Array;
     if (comp === 0) data = r.bytes(len);
     else {
       const raw = r.bytes(comp);
       if (raw[0] === 0x28 && raw[1] === 0xb5 && raw[2] === 0x2f && raw[3] === 0xfd)
-        throw new Error("This .rbxm uses ZSTD compression. Re-save it from Roblox Studio as .rbxmx (XML) and try again.");
-      data = lz4Decompress(raw, len);
+        data = decompress(raw);
+      else data = lz4Decompress(raw, len);
     }
     const c = new Reader(data);
     if (name === "INST") {

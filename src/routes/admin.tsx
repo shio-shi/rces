@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
+import { RobloxImportTool, ItemSaleEditor } from "@/components/AdminItemTools";
 import { Switch } from "@/components/ui/switch";
 import {
   adminBanUser,
@@ -45,6 +46,8 @@ export const Route = createFileRoute("/admin")({
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Admin Panel — Rawblox" },
       { property: "og:description", content: "Restricted Rawblox administration tools." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminPage,
@@ -96,6 +99,7 @@ type AdminItem = {
   sale_ends_at: string | null;
   description: string;
   hidden: boolean;
+  sale_behavior: string;
 };
 
 type InventoryRow = {
@@ -132,7 +136,7 @@ function AdminPage() {
 
   const [name, setName] = useState("");
   const [kind, setKind] = useState(KINDS[0]!);
-  const [cls, setCls] = useState<"normal" | "limited" | "limitedu">("normal");
+  const [cls, setCls] = useState<"normal" | "limited" | "limitedu" | "offsale">("normal");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [price, setPrice] = useState("100");
@@ -355,6 +359,7 @@ function AdminPage() {
           <h1 className="rb-heading">Admin Panel</h1>
           <input
             type="password"
+            aria-label="Admin password"
             value={pw}
             onChange={(e) => setPw(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && doLogin()}
@@ -389,6 +394,7 @@ function AdminPage() {
         </div>
       </div>
 
+      <RobloxImportTool onSaved={reloadItems} />
       <div className="rb-card mt-4 p-5">
         <h2 className="rb-heading">Publish item</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -416,6 +422,7 @@ function AdminPage() {
             ))}
           </select>
           <select
+            aria-label="Publish sale type"
             value={cls}
             onChange={(e) => setCls(e.target.value as typeof cls)}
             className="h-9 rounded-md border border-input bg-card px-3 text-sm"
@@ -423,6 +430,7 @@ function AdminPage() {
             <option value="normal">Normal (on sale)</option>
             <option value="limited">Limited</option>
             <option value="limitedu">Limited U</option>
+            <option value="offsale">Offsale (stock / timer)</option>
           </select>
           <input
             value={price}
@@ -737,10 +745,10 @@ function AdminPage() {
         ) : (
           <ul className="divide-y divide-border">
             {itemOptions.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+              <li key={i.id} data-testid={`admin-item-${i.id}`} className="flex flex-wrap items-center gap-3 py-2 text-sm">
                 <span className="font-bold">{i.name}</span>
                 <span className="capitalize text-muted-foreground">
-                  {i.kind} · {i.class === "limitedu" ? "Limited U" : i.class} · {i.price.toLocaleString("en-US")} Rawbux
+                  {i.kind} · {i.sale_behavior === "offsale" ? "Offsale mode" : i.class === "limitedu" ? "Limited U" : i.class} · {i.price.toLocaleString("en-US")} Rawbux
                   {i.class !== "normal" ? ` · ${i.copies_sold} sold` : ""}
                 </span>
                 {i.hidden && (
@@ -752,6 +760,7 @@ function AdminPage() {
                 {BODY_KINDS.includes(i.kind) ? <BodyPartEditor item={i} /> : <AccessoryEditor item={i} />}
                 {i.kind === "face" && <FaceEditor item={i} />}
                 <ValueEditor item={i} onSaved={reloadItems} />
+                <ItemSaleEditor item={i} onSaved={reloadItems} />
                 {i.class !== "normal" && <RestockEditor item={i} onSaved={reloadItems} />}
                 <button
                   onClick={() => doToggleHidden(i)}

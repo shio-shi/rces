@@ -7,7 +7,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { ItemThumb } from "@/components/ItemCard";
 import { RawbuxIcon } from "@/components/RawbuxIcon";
 import { useAuth } from "@/lib/auth";
-import { CLASS_LABEL, formatCountdown, isLimitedNow, kindLabel, num, type Item } from "@/lib/format";
+import { CLASS_LABEL, formatCountdown, isLimitedNow, isOffsaleNow, kindLabel, num, type Item } from "@/lib/format";
 import { isUuid, itemSlug } from "@/lib/slug";
 
 export const Route = createFileRoute("/item/$itemId")({
@@ -122,6 +122,7 @@ function ItemPage() {
 
   const { item, owners, creator } = data;
   const limited = isLimitedNow(item);
+  const offsale = isOffsaleNow(item);
   const resellers = owners
     .filter((o) => o.sale_price !== null)
     .sort((a, b) => (a.sale_price ?? 0) - (b.sale_price ?? 0));
@@ -222,7 +223,7 @@ function ItemPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 text-base sm:grid-cols-[150px_minmax(0,1fr)]">
               <div className="text-muted-foreground">{limited ? "Best Price" : "Price"}</div>
-              {!limited || cheapest !== null ? (
+              {offsale ? <div className="font-semibold">This item is offsale.</div> : !limited || cheapest !== null ? (
                 <div className="flex items-center gap-1.5 text-2xl font-bold">
                   <RawbuxIcon className="h-5 w-5" />
                   {num(limited ? (cheapest ?? 0) : item.price)}
@@ -231,14 +232,14 @@ function ItemPage() {
                 <div className="font-semibold">No one is currently selling this item.</div>
               )}
             </div>
-            {(!limited || cheapest !== null) && buyBtn}
+            {!offsale && (!limited || cheapest !== null) && buyBtn}
           </div>
 
-          {!limited && collectible && (item.sale_ends_at || item.stock !== null) && (
+          {!limited && !offsale && (collectible || item.sale_behavior === "offsale") && (item.sale_ends_at || item.stock !== null) && (
             <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold">
               {item.sale_ends_at && (
                 <span className="text-destructive">
-                  Goes limited in {formatCountdown(item.sale_ends_at)}
+                  {item.sale_behavior === "offsale" ? "Goes offsale in" : "Goes limited in"} {formatCountdown(item.sale_ends_at)}
                 </span>
               )}
               {item.stock !== null && (

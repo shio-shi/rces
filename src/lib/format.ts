@@ -43,12 +43,21 @@ export type Item = {
   value: number;
   created_at: string;
   creator_id?: string | null;
+  sale_behavior?: "standard" | "offsale";
 };
 
-export function isLimitedNow(item: Pick<Item, "class" | "sale_ends_at" | "stock">) {
-  if (item.class === "normal") return false;
+export function isLimitedNow(item: Pick<Item, "class" | "sale_ends_at" | "stock" | "sale_behavior">) {
+  if (item.class === "normal" || item.sale_behavior === "offsale") return false;
   if (item.stock !== null && item.stock <= 0) return true;
   return !!item.sale_ends_at && new Date(item.sale_ends_at).getTime() <= Date.now();
+}
+
+export function isOffsaleNow(item: Pick<Item, "sale_behavior" | "sale_ends_at" | "stock">, now = Date.now()) {
+  return item.sale_behavior === "offsale" && (
+    (item.stock !== null && item.stock <= 0) ||
+    (!!item.sale_ends_at && new Date(item.sale_ends_at).getTime() <= now) ||
+    (item.stock === null && !item.sale_ends_at)
+  );
 }
 
 export function formatCountdown(target: string | null) {

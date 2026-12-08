@@ -2,3 +2,5 @@
 - [ ] Test populated profiles, privacy, and desktop/mobile layouts.
 - [x] Match the catalog reference with category navigation, search, and unframed item listings; verify desktop and mobile.
 - [x] Add and verify the admin Hidden publishing switch and catalog exclusion.
+- [ ] Add Roblox hidden import and verify compatible accessory copying.
+- [ ] Add existing-item sale controls and Offsale purchase enforcement; test both.

@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { saleSettings, saleSettingsSchema } from "./item-sales";
+import { robloxImportSchema, robloxMetaSchema } from "./roblox-import";
 
 export const adminStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { isAdmin } = await import("./admin.server");
@@ -30,7 +32,7 @@ export const publishItem = createServerFn({ method: "POST" })
     (data: {
       name: string;
       kind: string;
-      cls: "normal" | "limited" | "limitedu";
+      cls: "normal" | "limited" | "limitedu" | "offsale";
       description: string;
       imageUrl: string;
       price: number;
@@ -57,7 +59,8 @@ export const publishItem = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("items").insert({
       name: data.name.trim(),
       kind: data.kind as never,
-      class: data.cls,
+      class: data.cls === "offsale" ? "normal" : data.cls,
+      sale_behavior: data.cls === "offsale" ? "offsale" : "standard",
       description: data.description,
       image_url: data.imageUrl || null,
       hidden: data.hidden,
@@ -235,7 +238,7 @@ export const adminListItems = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("items")
-      .select("id, name, kind, class, price, copies_sold, rap, value, stock, sale_ends_at, description, hidden")
+      .select("id, name, kind, class, price, copies_sold, rap, value, stock, sale_ends_at, description, hidden, sale_behavior")
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })
       .range(offset, offset + limit - 1);
@@ -649,3 +652,32 @@ export const adminListAllItemNames = createServerFn({ method: "GET" }).handler(a
   }
   return all;
 });
+
+export const adminSetItemSale = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => saleSettingsSchema.parse(data))
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("./admin.server");
+    await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("items").update(saleSettings(data)).eq("id", data.itemId);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+export const adminPrepareRoblox = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => robloxImportSchema.parse(data))
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("./admin.server");
+    await requireAdmin();
+    const { prepareRoblox } = await import("./roblox-import.server");
+    return prepareRoblox(data.link);
+  });
+
+export const adminImportRoblox = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => z.object({ link: robloxImportSchema.shape.link, meta: robloxMetaSchema }).parse(data))
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("./admin.server");
+    await requireAdmin();
+    const { importRoblox } = await import("./roblox-import.server");
+    return importRoblox(data.link, data.meta);
+  });
